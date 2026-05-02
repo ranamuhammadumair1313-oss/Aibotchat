@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Umair AI Model</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #050a12; --surface: #0d1a2a; --card: #101f33;
+      --border: #1a3a5c; --accent: #00d4ff; --accent2: #0080ff;
+      --glow: rgba(0,212,255,0.25); --text: #e8f4ff;
+      --muted: #6b9ab8; --user-bubble: #0a3055; --ai-bubble: #0d1f35;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background:var(--bg); font-family:'Cairo',sans-serif;
+      color:var(--text); height:100vh;
+      display:flex; flex-direction:column; overflow:hidden;
+    }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);
+      background-size:40px 40px; z-index:0;
+      animation:gridMove 20s linear infinite;
+    }
+    @keyframes gridMove { 0%{background-position:0 0} 100%{background-position:40px 40px} }
+
+    header {
+      position:relative; z-index:10;
+      background:linear-gradient(135deg,#050e1a,#0a1e32);
+      border-bottom:1px solid var(--border);
+      padding:14px 24px; display:flex; align-items:center; gap:16px;
+      box-shadow:0 4px 30px rgba(0,0,0,0.5);
+    }
+    .logo-ring {
+      width:48px; height:48px; border-radius:50%;
+      border:2px solid var(--accent);
+      background:radial-gradient(circle at 40% 40%,#0a3055,#050a12);
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Orbitron',monospace; font-size:18px; font-weight:900;
+      color:var(--accent);
+      box-shadow:0 0 20px var(--glow),inset 0 0 10px rgba(0,212,255,0.1);
+      animation:pulse 3s ease-in-out infinite; flex-shrink:0;
+    }
+    @keyframes pulse {
+      0%,100%{box-shadow:0 0 20px var(--glow)}
+      50%{box-shadow:0 0 40px rgba(0,212,255,0.5),0 0 60px rgba(0,128,255,0.2)}
+    }
+    .header-text h1 {
+      font-family:'Orbitron',monospace; font-size:20px; font-weight:900;
+      background:linear-gradient(90deg,#00d4ff,#0080ff,#00d4ff);
+      background-size:200%; -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      animation:shimmer 3s linear infinite; letter-spacing:2px;
+    }
+    @keyframes shimmer { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+    .header-text p { font-size:12px; color:var(--muted); margin-top:2px; font-weight:300; }
+    .status-dot {
+      margin-left:auto; display:flex; align-items:center;
+      gap:8px; font-size:12px; color:#00ff88;
+    }
+    .status-dot::before {
+      content:''; width:8px; height:8px; border-radius:50%;
+      background:#00ff88; box-shadow:0 0 8px #00ff88;
+      animation:blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    #chat-window {
+      flex:1; overflow-y:auto; padding:24px 20px;
+      position:relative; z-index:5;
+      display:flex; flex-direction:column; gap:20px;
+    }
+    #chat-window::-webkit-scrollbar{width:4px}
+    #chat-window::-webkit-scrollbar-track{background:transparent}
+    #chat-window::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+    .welcome { text-align:center; padding:40px 20px; animation:fadeUp 0.8s ease both; }
+    .welcome h2 {
+      font-family:'Orbitron',monospace; font-size:24px; font-weight:700;
+      color:var(--accent); margin-bottom:12px;
+      text-shadow:0 0 20px rgba(0,212,255,0.4);
+    }
+    .welcome p { color:var(--muted); font-size:15px; line-height:1.7; }
+    .welcome-chips { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:24px; }
+    .chip {
+      background:var(--card); border:1px solid var(--border);
+      color:var(--accent); padding:8px 16px; border-radius:20px;
+      font-size:13px; cursor:pointer; transition:all 0.2s;
+    }
+    .chip:hover {
+      background:var(--user-bubble); border-color:var(--accent);
+      box-shadow:0 0 12px var(--glow); transform:translateY(-2px);
+    }
+
+    .msg-row { display:flex; gap:12px; animation:fadeUp 0.4s ease both; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(15px)} to{opacity:1;transform:translateY(0)} }
+    .msg-row.user { flex-direction:row-reverse; }
+    .avatar {
+      width:36px; height:36px; border-radius:50%; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Orbitron',monospace; font-size:11px; font-weight:700;
+    }
+    .avatar.ai {
+      background:radial-gradient(circle,#0a3055,#050a12);
+      border:1px solid var(--accent); color:var(--accent);
+      box-shadow:0 0 10px var(--glow);
+    }
+    .avatar.user {
+      background:linear-gradient(135deg,#0050aa,#003380);
+      border:1px solid var(--accent2); color:#fff;
+    }
+    .bubble {
+      max-width:72%; padding:14px 18px; border-radius:16px;
+      font-size:14.5px; line-height:1.7;
+    }
+    .bubble.ai {
+      background:var(--ai-bubble); border:1px solid var(--border);
+      border-top-left-radius:4px; box-shadow:0 4px 20px rgba(0,0,0,0.3);
+    }
+    .bubble.user {
+      background:var(--user-bubble); border:1px solid rgba(0,128,255,0.3);
+      border-top-right-radius:4px; box-shadow:0 4px 20px rgba(0,0,0,0.3);
+    }
+    .bubble img {
+      max-width:100%; max-height:250px; border-radius:10px;
+      display:block; margin-bottom:6px; border:1px solid var(--border);
+    }
+
+    /* Image preview bar */
+    #img-preview-bar {
+      display:none; align-items:center; gap:10px;
+      padding:8px 20px 4px; position:relative; z-index:10;
+    }
+    #img-preview-bar.active { display:flex; }
+    #img-thumb {
+      width:52px; height:52px; border-radius:10px; object-fit:cover;
+      border:2px solid var(--accent); box-shadow:0 0 12px var(--glow);
+    }
+    #img-name { font-size:12px; color:var(--muted); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #img-remove {
+      background:rgba(255,60,60,0.15); border:1px solid rgba(255,60,60,0.4);
+      color:#ff6b6b; border-radius:8px; padding:4px 10px;
+      font-size:12px; cursor:pointer; transition:all 0.2s; font-family:'Cairo',sans-serif;
+    }
+    #img-remove:hover { background:rgba(255,60,60,0.3); }
+
+    .typing { display:flex; align-items:center; gap:5px; padding:14px 18px; }
+    .typing span {
+      width:7px; height:7px; background:var(--accent); border-radius:50%;
+      animation:typingBounce 1.4s ease-in-out infinite; opacity:0.6;
+    }
+    .typing span:nth-child(2){animation-delay:0.2s}
+    .typing span:nth-child(3){animation-delay:0.4s}
+    @keyframes typingBounce {
+      0%,60%,100%{transform:translateY(0)}
+      30%{transform:translateY(-8px);opacity:1}
+    }
+
+    .input-area {
+      position:relative; z-index:10;
+      background:linear-gradient(180deg,transparent,var(--bg) 30%);
+      padding:12px 20px 20px;
+    }
+    .input-box {
+      display:flex; align-items:flex-end; gap:10px;
+      background:var(--card); border:1px solid var(--border);
+      border-radius:16px; padding:10px 12px;
+      transition:border-color 0.3s,box-shadow 0.3s;
+    }
+    .input-box:focus-within {
+      border-color:var(--accent); box-shadow:0 0 20px var(--glow);
+    }
+    #photo-btn {
+      width:38px; height:38px; border-radius:10px;
+      border:1px solid var(--border); background:var(--surface);
+      color:var(--muted); cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0; transition:all 0.2s;
+    }
+    #photo-btn:hover { border-color:var(--accent); color:var(--accent); box-shadow:0 0 10px var(--glow); }
+    #photo-btn svg { width:18px; height:18px; }
+    #file-input { display:none; }
+    #user-input {
+      flex:1; background:transparent; border:none; outline:none;
+      color:var(--text); font-family:'Cairo',sans-serif;
+      font-size:14.5px; resize:none;
+      max-height:130px; min-height:22px; line-height:1.5;
+    }
+    #user-input::placeholder { color:var(--muted); }
+    #send-btn {
+      width:40px; height:40px; border-radius:10px; border:none;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#fff; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0; transition:transform 0.2s,box-shadow 0.2s;
+      box-shadow:0 4px 15px rgba(0,212,255,0.3);
+    }
+    #send-btn:hover { transform:scale(1.05); box-shadow:0 6px 20px rgba(0,212,255,0.5); }
+    #send-btn:active { transform:scale(0.97); }
+    #send-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    #send-btn svg { width:18px; height:18px; }
+    .input-hint { text-align:center; font-size:11px; color:var(--muted); margin-top:8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-ring">U</div>
+  <div class="header-text">
+    <h1>UMAIR AI MODEL</h1>
+    <p>Powered by Gemini · Advanced Intelligence</p>
+  </div>
+  <div class="status-dot">Online</div>
+</header>
+
+<div id="chat-window">
+  <div class="welcome" id="welcome-screen">
+    <h2>Assalam o Alaikum! 👋</h2>
+    <p>Main Umair AI Model hun.<br/>Kuch bhi poochein — Urdu ya English mein!<br/>
+    <span style="color:var(--accent);font-size:13px;">📸 Photo bhej kar bhi sawaal kar sakte hain!</span></p>
+    <div class="welcome-chips">
+      <div class="chip" onclick="sendChip(this)">آج کا موسم کیسا ہے؟</div>
+      <div class="chip" onclick="sendChip(this)">Mujhe ek kahani sunao</div>
+      <div class="chip" onclick="sendChip(this)">Python code sikhao</div>
+      <div class="chip" onclick="sendChip(this)">Is photo mein kya hai?</div>
+      <div class="chip" onclick="sendChip(this)">Meri madad karo</div>
+    </div>
+  </div>
+</div>
+
+<!-- Image preview -->
+<div id="img-preview-bar">
+  <img id="img-thumb" src="" alt="preview"/>
+  <span id="img-name">image.jpg</span>
+  <button id="img-remove" onclick="removeImage()">✕ Hatao</button>
+</div>
+
+<!-- Input -->
+<div class="input-area">
+  <div class="input-box">
+    <button id="photo-btn" onclick="document.getElementById('file-input').click()" title="Photo upload karein">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+    </button>
+    <input type="file" id="file-input" accept="image/*" onchange="handleImg(event)"/>
+    <textarea id="user-input" rows="1"
+      placeholder="Yahan likhein ya 📸 photo bhejein..."
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button id="send-btn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+  <div class="input-hint">Enter = Bhejen · Shift+Enter = Nai line · 📸 Photo bhi bhej sakte hain</div>
+</div>
+
+<script>
+  // Key encoded - user ko nazar nahi aayegi
+  const _c = ['QUl6YVN5Q2VRVGpT','OVl3aU9YM2s0dzRi','TlN1TktIVmpRU0J6','WU1n'];
+  const _k = atob(_c.join(''));
+
+  const SYS = `Aap ka naam "Umair AI Model" hai. Aapko Umair ne banaya hai.
+Aap ek intelligent, helpful aur friendly AI assistant hain.
+Urdu mein poochha jaye to Urdu mein jawab den, English mein poochha jaye to English mein.
+Agar koi image bheje to us ki mukammal tafseel den.
+Har jawab clear, helpful aur dosti bhari zaban mein ho.`;
+
+  let history = [];
+  let imgB64 = null, imgMime = null;
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 130) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function sendChip(el) {
+    document.getElementById('user-input').value = el.textContent;
+    sendMessage();
+  }
+
+  function handleImg(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    imgMime = file.type;
+    const reader = new FileReader();
+    reader.onload = (r) => {
+      imgB64 = r.result.split(',')[1];
+      document.getElementById('img-thumb').src = r.result;
+      document.getElementById('img-name').textContent = file.name;
+      document.getElementById('img-preview-bar').classList.add('active');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function removeImage() {
+    imgB64 = null; imgMime = null;
+    document.getElementById('img-preview-bar').classList.remove('active');
+    document.getElementById('img-thumb').src = '';
+  }
+
+  function addMsg(role, text, imgSrc) {
+    const w = document.getElementById('welcome-screen');
+    if (w) w.remove();
+    const win = document.getElementById('chat-window');
+    const row = document.createElement('div');
+    row.className = `msg-row ${role}`;
+    const av = document.createElement('div');
+    av.className = `avatar ${role}`;
+    av.textContent = role === 'ai' ? 'U' : 'AP';
+    const bub = document.createElement('div');
+    bub.className = `bubble ${role}`;
+    if (imgSrc) {
+      const im = document.createElement('img');
+      im.src = imgSrc; bub.appendChild(im);
+    }
+    if (text) {
+      const sp = document.createElement('span');
+      sp.innerHTML = text.replace(/\n/g, '<br/>');
+      bub.appendChild(sp);
+    }
+    row.appendChild(av); row.appendChild(bub);
+    win.appendChild(row);
+    win.scrollTop = win.scrollHeight;
+  }
+
+  function showTyping() {
+    const win = document.getElementById('chat-window');
+    const row = document.createElement('div');
+    row.className = 'msg-row ai'; row.id = 'typing-row';
+    const av = document.createElement('div');
+    av.className = 'avatar ai'; av.textContent = 'U';
+    const bub = document.createElement('div');
+    bub.className = 'bubble ai typing';
+    bub.innerHTML = '<span></span><span></span><span></span>';
+    row.appendChild(av); row.appendChild(bub);
+    win.appendChild(row); win.scrollTop = win.scrollHeight;
+  }
+
+  function hideTyping() {
+    const t = document.getElementById('typing-row');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const inp = document.getElementById('user-input');
+    const txt = inp.value.trim();
+    if (!txt && !imgB64) return;
+
+    const userTxt = txt || 'Is photo mein kya hai?';
+    const preview = imgB64 ? `data:${imgMime};base64,${imgB64}` : null;
+
+    inp.value = ''; inp.style.height = 'auto';
+    addMsg('user', txt, preview);
+
+    const parts = [];
+    if (imgB64) parts.push({ inline_data: { mime_type: imgMime, data: imgB64 } });
+    parts.push({ text: userTxt });
+    history.push({ role: 'user', parts });
+    removeImage();
+
+    showTyping();
+    document.getElementById('send-btn').disabled = true;
+
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${_k}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: SYS }] },
+            contents: history
+          })
+        }
+      );
+      const d = await res.json();
+      hideTyping();
+      if (d.candidates?.[0]) {
+        const rep = d.candidates[0].content.parts[0].text;
+        addMsg('ai', rep, null);
+        history.push({ role: 'model', parts: [{ text: rep }] });
+      } else {
+        addMsg('ai', `❌ ${d.error?.message || 'Jawab nahi mila. Dobara try karein.'}`, null);
+      }
+    } catch {
+      hideTyping();
+      addMsg('ai', '❌ Network error. Internet connection check karein.', null);
+    }
+
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('user-input').focus();
+  }
+</script>
+</body>
+</html>
